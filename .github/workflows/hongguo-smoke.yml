@@ -8,7 +8,7 @@ permissions:
 jobs:
   android:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -16,6 +16,18 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.4'
+          cache-dependency-path: dnsengine/go.sum
+      - name: Test DNS rules and prepare the native toolchain
+        run: |
+          (cd dnsengine && go test ./...)
+          ndk="$ANDROID_HOME/ndk/28.2.13676358"
+          if [ ! -f "$ndk/source.properties" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358"
+          fi
+          echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
       - name: Run unit tests and assemble the app
         run: bash gradlew -PwithSmokeFixture :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :smoke-fixture:assembleDebug --console=plain
       - uses: actions/upload-artifact@v4
@@ -90,6 +102,8 @@ jobs:
           sleep 4
           adb shell pidof "$pkg"
           test -z "$(adb logcat -d -b crash -s AndroidRuntime:E | grep -F "$pkg")"
+      - name: Verify one-tap VPN and DNS isolation
+        run: python3 tools/smoke_dns.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

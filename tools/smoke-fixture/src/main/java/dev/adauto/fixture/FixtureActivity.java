@@ -9,6 +9,14 @@ import android.widget.TextView;
 public class FixtureActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        String probe = getIntent().getStringExtra("dns_probe");
+        if (probe != null && probe.matches("[a-z]{1,12}")) {
+            TextView status = new TextView(this);
+            status.setText("DNS test");
+            setContentView(status);
+            new Thread(() -> DnsProbe.run(this, probe)).start();
+            return;
+        }
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         TextView notice = new TextView(this);

@@ -6,9 +6,22 @@
     <string name="accessibility_service_desc">读取红果播放窗口中的控件并点击或滑动。Android 14 及以上可在本机分析红果窗口图像。</string>
 
     <string name="main_title">红果快跳</string>
-    <string name="main_subtitle">自动识别红果短剧中的广告，帮你继续看剧。</string>
+    <string name="main_subtitle">先过滤广告域名，再打开红果看剧。</string>
+    <string name="dns_title">红果 DNS 过滤</string>
+    <string name="dns_idle">未开启 · 已内置域名规则</string>
+    <string name="dns_counts">已开启 · 已拦截 %1$d / %2$d 次查询</string>
+    <string name="dns_scope">只过滤红果的系统 DNS 查询。</string>
+    <string name="dns_hint">首次开启需确认本地 VPN。Android 同时只能使用一个 VPN。</string>
+    <string name="dns_start">开启过滤并打开红果</string>
+    <string name="dns_open">打开红果</string>
+    <string name="dns_stop">停止过滤</string>
+    <string name="dns_running">红果 DNS 过滤已开启</string>
+    <string name="dns_missing">请先安装红果免费短剧，再开启过滤。</string>
+    <string name="dns_consent">需要确认系统的 VPN 连接请求才能开启过滤。</string>
+    <string name="dns_failed">无法启动过滤，请检查系统的 VPN 设置后重试。</string>
+    <string name="dns_open_manually">过滤已开启，请从桌面打开红果。</string>
 
-    <string name="section_permission">使用权限</string>
+    <string name="section_permission">自动跳过的权限（可选）</string>
     <string name="permission_accessibility_title">无障碍服务</string>
     <string name="permission_accessibility_desc">识别红果播放窗口并执行跳过动作</string>
     <string name="permission_overlay_title">悬浮窗权限</string>

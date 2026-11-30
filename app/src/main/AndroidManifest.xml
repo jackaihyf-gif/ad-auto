@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- DNS queries are forwarded via the device's current network. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- 悬浮球覆盖在其他应用之上 -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- 前台服务 -->
@@ -39,6 +42,14 @@
             </intent-filter>
         </activity>
 
+        <service android:name=".dns.HongguoDnsService" android:exported="true"
+            android:label="@string/dns_title" android:permission="android.permission.BIND_VPN_SERVICE"
+            android:foregroundServiceType="specialUse">
+            <intent-filter><action android:name="android.net.VpnService" /></intent-filter>
+            <meta-data android:name="android.net.VpnService.SUPPORTS_ALWAYS_ON" android:value="false" />
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="user_started_per_app_dns_filter" />
+        </service>
         <!-- 悬浮球前台服务 -->
         <service
             android:name=".service.FloatingBallService"

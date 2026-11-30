@@ -18,11 +18,13 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.wisight.adauto.core.SettingsManager
 import com.wisight.adauto.databinding.ActivityMainBinding
+import com.wisight.adauto.dns.DnsControls
 import com.wisight.adauto.service.FloatingBallService
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+    private lateinit var dnsControls: DnsControls
 
     private var rendering = false
 
@@ -32,9 +34,14 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        dnsControls = DnsControls(this, binding, savedInstanceState?.getBoolean("launchHongguo") ?: false)
         setupListeners()
         binding.etCustomKeywords.setText(SettingsManager.customKeywords)
-        requestNotificationPermissionIfNeeded()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("launchHongguo", dnsControls.launchPending)
+        super.onSaveInstanceState(outState)
     }
 
     override fun onResume() {
@@ -50,7 +57,12 @@ class MainActivity : AppCompatActivity() {
             openOverlaySettings()
         }
         binding.btnNotification.setOnClickListener {
-            openNotificationSettings()
+            if (Build.VERSION.SDK_INT >= 33 && !isNotificationEnabled() &&
+                !getPreferences(MODE_PRIVATE).getBoolean("askedNotification", false)
+            ) {
+                getPreferences(MODE_PRIVATE).edit().putBoolean("askedNotification", true).apply()
+                requestNotificationPermissionIfNeeded()
+            } else openNotificationSettings()
         }
         binding.switchSkip.setOnCheckedChangeListener { _, checked ->
             if (rendering) return@setOnCheckedChangeListener
