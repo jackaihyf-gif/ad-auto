@@ -18,8 +18,8 @@ android {
         applicationId "com.wisight.adauto.hongguo"
         minSdk 26
         targetSdk 34
-        versionCode 10215
-        versionName "1.2.15-hg.1"
+        versionCode 10216
+        versionName "1.2.15-hg.2"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }

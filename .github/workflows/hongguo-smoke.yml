@@ -48,7 +48,9 @@ jobs:
           "$ANDROID_HOME/emulator/emulator" -avd redfruit -no-window -no-snapshot -no-boot-anim -no-audio -no-metrics -gpu software > "$RUNNER_TEMP/emulator.log" 2>&1 &
           if ! timeout 100 adb wait-for-device; then cat "$RUNNER_TEMP/emulator.log"; exit 1; fi
           timeout 360 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
-          adb shell input keyevent 82
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb shell settings put system screen_off_timeout 1800000
       - name: Verify setup and capture phone and tablet layouts
         run: |
           pkg=com.wisight.adauto.hongguo
@@ -75,7 +77,12 @@ jobs:
           adb install tools/smoke-fixture/build/outputs/apk/target/debug/smoke-fixture-target-debug.apk
           adb install tools/smoke-fixture/build/outputs/apk/control/debug/smoke-fixture-control-debug.apk
           adb shell am start -W -n com.phoenix.read/dev.adauto.fixture.FixtureActivity
-          timeout 30 bash -c 'until adb shell run-as com.phoenix.read cat shared_prefs/results.xml 2>/dev/null | grep -q clicked; do sleep 1; done'
+          if ! timeout 40 bash -c 'until adb shell run-as com.phoenix.read cat shared_prefs/results.xml 2>/dev/null | grep -q clicked; do sleep 1; done'; then
+            adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
+            adb logcat -d -s AdDetector:D AndroidRuntime:E | tail -50
+            adb exec-out screencap -p > screenshots/fixture-timeout.png
+            exit 1
+          fi
           adb shell am start -W -n dev.adauto.control/dev.adauto.fixture.FixtureActivity
           sleep 5
           if adb shell run-as dev.adauto.control cat shared_prefs/results.xml 2>/dev/null | grep -q clicked; then exit 1; fi

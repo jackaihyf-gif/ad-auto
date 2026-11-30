@@ -1,5 +1,7 @@
 package com.wisight.adauto.core.detect
 
+import com.wisight.adauto.core.AdAction
+import com.wisight.adauto.core.AdActionType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -12,6 +14,13 @@ import org.junit.Test
  * [DetectionSnapshot.overlayText] 的输出契约，改坏了会被这里挡住。
  */
 class DetectionSnapshotTest {
+
+    @Test
+    fun explicitSkipButtonBypassesAllPixelDetectors() {
+        val scene = snapshot(frameWidth = 1280, frameHeight = 720, pageText = "")
+        assertFalse(scene.screenshotAmbiguity(AdAction(AdActionType.CLICK)).any)
+        assertTrue(scene.screenshotAmbiguity(null).landscape)
+    }
 
     @Test
     fun `横屏模糊态：红果 + 横屏 + 无正剧控件`() {

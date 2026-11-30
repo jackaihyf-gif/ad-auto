@@ -17,7 +17,6 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import com.wisight.adauto.core.detect.ActionCooldown
 import com.wisight.adauto.core.detect.AdSwipeChain
-import com.wisight.adauto.core.detect.Ambiguity
 import com.wisight.adauto.core.detect.DetectionSnapshot
 import com.wisight.adauto.core.detect.PersistenceGate
 import com.wisight.adauto.core.detect.ScreenshotArbiter
@@ -126,6 +125,7 @@ class AdDetector(private val service: AccessibilityService) {
     private var sceneSignature: Int? = null
     private var scanQueued = false
     private var pageChanged = false
+    private var focusDeadline = 0L
     private val scanRunnable = Runnable {
         scanQueued = false
         val changed = pageChanged
@@ -156,6 +156,7 @@ class AdDetector(private val service: AccessibilityService) {
     fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (event.packageName?.toString() != AdRules.HONGUO_PACKAGE || event.windowId < 0) return
         val type = event.eventType
+        focusDeadline = SystemClock.uptimeMillis() + 1_200L
         val paneChanged = Build.VERSION.SDK_INT >= 28 &&
             event.contentChangeTypes and (AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_APPEARED or
                 AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_DISAPPEARED or
@@ -245,7 +246,9 @@ class AdDetector(private val service: AccessibilityService) {
         val root = window?.root
         if (window == null || root == null || root.packageName?.toString() != AdRules.HONGUO_PACKAGE) {
             root?.recycle()
-            if (windowId >= 0) resetPage(-1)
+            val waitingForFocus = root == null && windowId >= 0 && lastDetectAt < focusDeadline
+            resetPage(if (waitingForFocus) windowId else -1)
+            if (waitingForFocus) scheduleRetry(SCAN_INTERVAL_MS, "等待红果窗口取得焦点")
             onResult("等待红果播放窗口")
             return
         }
@@ -336,10 +339,7 @@ class AdDetector(private val service: AccessibilityService) {
         // 用“画面里是否有一个实心橙色按钮 / 底部上滑提示栏”来区分广告/正剧（截图 + 统计，无 OCR）。
         // 只在待定态 & 非动作冷却期才截图；要求**两张不同截图**都命中才动手。
         val nowProbe = SystemClock.uptimeMillis()
-        val ambiguity = Ambiguity(
-            landscape = snapshot.landscapeAmbiguous(action == null),
-            contentless = snapshot.contentlessAmbiguous(action == null),
-        )
+        val ambiguity = snapshot.screenshotAmbiguity(action)
         if (Build.VERSION.SDK_INT >= 34 && ambiguity.any && cooldown.allows(nowProbe)) {
             if (!probe.isFresh(nowProbe)) {
                 // 还没有可用截图：请求一次，并在结果回来后补扫一次

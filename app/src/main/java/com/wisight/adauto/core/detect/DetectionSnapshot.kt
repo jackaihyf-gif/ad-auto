@@ -1,5 +1,6 @@
 package com.wisight.adauto.core.detect
 
+import com.wisight.adauto.core.AdAction
 import com.wisight.adauto.core.AdRules
 
 /**
@@ -37,6 +38,11 @@ class DetectionSnapshot(
 
     val isLandscape: Boolean
         get() = frameWidth > 0 && frameHeight > 0 && frameWidth > frameHeight
+
+    fun screenshotAmbiguity(action: AdAction?): Ambiguity = Ambiguity(
+        landscape = landscapeAmbiguous(hasAction = action != null),
+        contentless = contentlessAmbiguous(hasAction = action != null),
+    )
 
     /** 正剧播放控件（第X集/倍速/选集/热评…）：出现即视为正剧，绝不动作 */
     val hasPlaybackControls: Boolean = AdRules.hasPlaybackControls(pageText)

@@ -3,7 +3,7 @@
 基于上游 main 的 Android 试用版，仅处理红果免费短剧。安装包使用独立包名，可以和上游版同时安装。使用时只开启一个版本的无障碍服务。
 
 - [手机安装与使用](手机使用说明.md)
-- [下载试用 APK](https://github.com/jackaihyf-gif/ad-auto/releases/tag/hongguo-v1.2.15-1)
+- [下载试用 APK](https://github.com/jackaihyf-gif/ad-auto/releases/tag/hongguo-v1.2.15-2)
 - [上游项目和原版说明](https://github.com/clarithromycine/ad-auto/tree/d8d0d14e4b77cc036941aeb38c505df199ca0399)
 
 ## 本地构建
