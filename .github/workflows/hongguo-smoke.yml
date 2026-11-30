@@ -25,11 +25,12 @@ jobs:
       - name: Boot Android 14 emulator
         run: |
           sudo chmod 666 /dev/kvm
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-          sdkmanager "system-images;android-34;google_apis;x86_64" "emulator"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          sdkmanager "platform-tools" "system-images;android-34;google_apis;x86_64" "emulator"
           echo no | avdmanager create avd -n redfruit -k "system-images;android-34;google_apis;x86_64" --force
           "$ANDROID_HOME/emulator/emulator" -avd redfruit -no-window -no-snapshot -noaudio -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          adb wait-for-device
+          if ! timeout 100 adb wait-for-device; then cat "$RUNNER_TEMP/emulator.log"; exit 1; fi
           timeout 360 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
           adb shell input keyevent 82
       - name: Verify setup and capture phone and tablet layouts
@@ -67,6 +68,7 @@ jobs:
           adb shell pidof "$pkg"
           test -z "$(adb logcat -d -b crash -s AndroidRuntime:E | grep -F "$pkg")"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: android-ui
           path: screenshots/
