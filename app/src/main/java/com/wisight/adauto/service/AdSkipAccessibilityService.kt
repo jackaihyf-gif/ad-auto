@@ -22,6 +22,7 @@ class AdSkipAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        detector?.close()
         detector = AdDetector(this)
         // 不依赖无障碍事件的周期性检测：横屏静止广告可能一个事件都不发，
         // 没有这个看门狗服务就会彻底停摆（实测 logcat 静默 10 分钟以上）。
@@ -42,14 +43,6 @@ class AdSkipAccessibilityService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         event ?: return
-        // 下拉通知栏/控制中心时，触摸可能被系统（com.android.systemui）接管，导致悬浮球收不到
-        // UP/CANCEL，其 500ms 长按定时器会误触发而自动打开设置页。检测到系统界面窗口切换时，
-        // 主动取消悬浮球挂起的长按。
-        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
-            event.packageName?.toString() == "com.android.systemui"
-        ) {
-            FloatingBallService.instance?.cancelPendingLongPress()
-        }
         detector?.onAccessibilityEvent(event)
     }
 
@@ -58,7 +51,7 @@ class AdSkipAccessibilityService : AccessibilityService() {
     }
 
     override fun onDestroy() {
-        detector?.stopWatchdog()
+        detector?.close()
         instance = null
         super.onDestroy()
     }

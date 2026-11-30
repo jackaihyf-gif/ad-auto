@@ -167,10 +167,10 @@ class TimePolicyTest {
     fun `同一张图只计一次，命中后结果作废`() {
         val probe = ScreenshotProbe()
         assertTrue(probe.allowsRequest(10_000L))
-        probe.markRequested(10_000L, hintWanted = true, pillarWanted = false)
+        val request = probe.markRequested(10_000L)
         assertFalse("飞行中不重复请求", probe.allowsRequest(10_000L))
 
-        probe.publish(emptyOrange(), emptyHint(), emptyPillar(), 10_100L)
+        probe.publish(request, emptyOrange(), emptyHint(), emptyPillar(), 10_100L)
         assertFalse("刚请求过要节流", probe.allowsRequest(10_200L))
         assertEquals(1L, probe.seq)
         assertTrue(probe.isFresh(10_200L))
@@ -182,8 +182,8 @@ class TimePolicyTest {
     @Test
     fun `换窗口后结果与预算一起作废`() {
         val probe = ScreenshotProbe()
-        probe.markRequested(0L, hintWanted = false, pillarWanted = false)
-        probe.publish(emptyOrange(), emptyHint(), emptyPillar(), 10L)
+        val request = probe.markRequested(0L)
+        probe.publish(request, emptyOrange(), emptyHint(), emptyPillar(), 10L)
         probe.retryPending = true
         probe.takePoll(10L, cooldownUntil = 0L)
 
@@ -191,5 +191,20 @@ class TimePolicyTest {
         assertFalse(probe.isFresh(20L))
         assertFalse(probe.retryPending)
         assertEquals(40, probe.pollsLeft)
+    }
+    @Test
+    fun lateScreenshotCannotOverwriteNextPageOrReleaseItsRequest() {
+        val probe = ScreenshotProbe()
+        val old = probe.markRequested(10_000L)
+        probe.resetForNewWindow()
+        val current = probe.markRequested(12_000L)
+        probe.publish(old, emptyOrange(), emptyHint(), emptyPillar(), 12_100L)
+        assertTrue(probe.inFlight)
+        assertFalse(probe.isFresh(12_100L))
+        probe.publish(current, emptyOrange(), emptyHint(), emptyPillar(), 12_200L)
+        assertTrue(probe.isFresh(12_200L))
+        probe.publish(old, emptyOrange(), emptyHint(), emptyPillar(), 12_300L)
+        assertEquals(1L, probe.seq)
+        assertEquals(12_200L, probe.resultAt)
     }
 }

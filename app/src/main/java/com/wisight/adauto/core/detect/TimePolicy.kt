@@ -226,7 +226,7 @@ class ScreenshotBudget(
 /**
  * 截图探测的传输层：请求节流、飞行中防重入、结果发布与新鲜度。
  *
- * 字段跨两个线程（主线程请求 / 探测线程回调），所以是 `@Volatile` 的。
+ * 请求与结果提交都在主线程，旧窗口的回调由 generation 丢弃。字段保留 `@Volatile` 的。
  * 这里的判定（[isFresh] / [allowsRetry]）都不读系统时钟，`now` 由调用方传入。
  */
 class ScreenshotProbe(
@@ -252,13 +252,7 @@ class ScreenshotProbe(
     var inFlight = false
         private set
 
-    /** 本次截图是否要额外算提示栏 / 信箱（省一次全图遍历 / 色域转换） */
-    @Volatile
-    var hintWanted = false
-        private set
-
-    @Volatile
-    var pillarWanted = false
+    var generation = 0L
         private set
 
     /** 是否已为当前测量排了“等结果回来再扫一次”的任务 */
@@ -274,20 +268,21 @@ class ScreenshotProbe(
 
     fun allowsRequest(now: Long): Boolean = !inFlight && now - lastRequestAt >= intervalMs
 
-    fun markRequested(now: Long, hintWanted: Boolean, pillarWanted: Boolean) {
+    fun markRequested(now: Long): Long {
         inFlight = true
-        this.hintWanted = hintWanted
-        this.pillarWanted = pillarWanted
         lastRequestAt = now
+        return generation
     }
 
     /** 探测线程回调：发布结果并释放飞行锁。 */
     fun publish(
+        requestGeneration: Long,
         orange: OrangeEvidence,
         hint: HintBarEvidence,
         pillar: PillarboxEvidence,
         now: Long,
     ) {
+        if (requestGeneration != generation || !inFlight) return
         seq++
         last = ProbeFrame(seq, orange, hint, pillar)
         resultAt = now
@@ -311,6 +306,9 @@ class ScreenshotProbe(
 
     /** 换窗口 / 换广告：结果与预算一起作废。 */
     fun resetForNewWindow() {
+        generation++
+        inFlight = false
+        last = null
         resultAt = 0L
         retryPending = false
         budget.reset()

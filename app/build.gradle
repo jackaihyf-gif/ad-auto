@@ -15,21 +15,21 @@ android {
     compileSdk 34
 
     defaultConfig {
-        applicationId "com.wisight.adauto"
+        applicationId "com.wisight.adauto.hongguo"
         minSdk 26
         targetSdk 34
-        versionCode 10214
-        versionName "1.2.14"
+        versionCode 10215
+        versionName "1.2.15-hg.1"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
-        release {
-            storeFile rootProject.file(keystoreProperties['storeFile'] ?: "keystore/adauto.keystore")
-            storePassword keystoreProperties['storePassword'] ?: "AdAuto2026"
-            keyAlias keystoreProperties['keyAlias'] ?: "adauto"
-            keyPassword keystoreProperties['keyPassword'] ?: "AdAuto2026"
+        if (keystorePropertiesFile.exists()) release {
+            storeFile rootProject.file(keystoreProperties['storeFile'])
+            storePassword keystoreProperties['storePassword']
+            keyAlias keystoreProperties['keyAlias']
+            keyPassword keystoreProperties['keyPassword']
         }
     }
 
@@ -37,7 +37,7 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.release
+            if (keystorePropertiesFile.exists()) signingConfig signingConfigs.release
         }
     }
     compileOptions {

@@ -24,6 +24,8 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
 
+    private var rendering = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         SettingsManager.init(this)
@@ -32,42 +34,12 @@ class MainActivity : AppCompatActivity() {
 
         setupListeners()
         binding.etCustomKeywords.setText(SettingsManager.customKeywords)
-        binding.etSupportedPackages.setText(SettingsManager.supportedPackages)
-        // 开关语义：开 = 仅检测下方 App（与文案一致）；关 = 检测所有 App（通用模式）。
-        // 之前是直接映射 genericModeEnabled，导致“打开推荐开关”反而变成全 App 检测。
-        binding.switchGenericMode.isChecked = !SettingsManager.genericModeEnabled
-        updateScopeStatus()
         requestNotificationPermissionIfNeeded()
     }
 
     override fun onResume() {
         super.onResume()
         refreshStatus()
-        updateScopeStatus()
-    }
-
-    /** 刷新“自动跳过范围”的实时提示：直接显示出当前生效范围 / 待保存状态，避免误读开关含义 */
-    private fun updateScopeStatus() {
-        val limitToPackages = binding.switchGenericMode.isChecked
-        val savedLimit = !SettingsManager.genericModeEnabled
-        val text: String
-        val color: Int
-        when {
-            limitToPackages != savedLimit -> {
-                text = getString(R.string.rule_scope_status_pending)
-                color = ContextCompat.getColor(this, R.color.text_secondary)
-            }
-            limitToPackages -> {
-                text = getString(R.string.rule_scope_status_limited)
-                color = ContextCompat.getColor(this, R.color.status_green)
-            }
-            else -> {
-                text = getString(R.string.rule_scope_status_generic)
-                color = ContextCompat.getColor(this, R.color.status_red)
-            }
-        }
-        binding.tvScopeStatus.text = text
-        binding.tvScopeStatus.setTextColor(color)
     }
 
     private fun setupListeners() {
@@ -81,26 +53,30 @@ class MainActivity : AppCompatActivity() {
             openNotificationSettings()
         }
         binding.switchSkip.setOnCheckedChangeListener { _, checked ->
+            if (rendering) return@setOnCheckedChangeListener
             SettingsManager.adSkipEnabled = checked
-            binding.switchSkip.isChecked = checked
+            updateOverallStatus()
             // 两个开关都关闭时才真正停掉服务（悬浮球“隐藏”时服务要继续留着，见下）
             // 但开着调试浮层时服务不能停（浮层挂在它上面）
+            if (checked && isOverlayEnabled()) FloatingBallService.start(this)
             if (!checked && !SettingsManager.ballEnabled && !SettingsManager.debugOverlayEnabled) {
                 FloatingBallService.stop(this)
             }
         }
         binding.switchBall.setOnCheckedChangeListener { _, checked ->
+            if (rendering) return@setOnCheckedChangeListener
             SettingsManager.ballEnabled = checked
             // “关闭悬浮球”不是移除窗口，而是把球体变成完全透明（见 FloatingBallService.updateBallStyle）：
             // 窗口保留 → 前台服务不必停 → App 不会被 MIUI/HyperOS 在后台挂起（否则就不会跳广告了）。
-            if (checked) startBall() else FloatingBallService.start(this)
+            if (checked) startBall()
+            else if (!SettingsManager.adSkipEnabled && !SettingsManager.debugOverlayEnabled) FloatingBallService.stop(this)
+            else FloatingBallService.instance?.refreshBallStyle()
             setBallAlphaControlsEnabled(checked)
         }
-        // “自动跳过范围”开关只改 UI 状态提示，真正写入要等点“保存规则”（与包名输入框同组）
-        binding.switchGenericMode.setOnCheckedChangeListener { _, _ -> updateScopeStatus() }
         setupBallAlphaControls()
         // 调试浮层：即时生效（不归“保存规则”管）
         binding.switchDebugOverlay.setOnCheckedChangeListener { _, checked ->
+            if (rendering) return@setOnCheckedChangeListener
             SettingsManager.debugOverlayEnabled = checked
             // 服务没跑的话先拉起来（浮层挂在悬浮球服务上）
             if (checked) FloatingBallService.start(this)
@@ -113,10 +89,6 @@ class MainActivity : AppCompatActivity() {
         }
         binding.btnSaveRules.setOnClickListener {
             SettingsManager.customKeywords = binding.etCustomKeywords.text?.toString()?.trim().orEmpty()
-            SettingsManager.supportedPackages = binding.etSupportedPackages.text?.toString()?.trim().orEmpty()
-            // 开关语义：开 = 仅检测下方 App → genericModeEnabled = 取反
-            SettingsManager.genericModeEnabled = !binding.switchGenericMode.isChecked
-            updateScopeStatus()
             Toast.makeText(this, R.string.toast_rule_saved, Toast.LENGTH_SHORT).show()
         }
     }
@@ -179,14 +151,28 @@ class MainActivity : AppCompatActivity() {
             binding.cardNotification.visibility = View.GONE
         }
 
+        rendering = true
         binding.switchSkip.isChecked = SettingsManager.adSkipEnabled
         binding.switchBall.isChecked = SettingsManager.ballEnabled
         binding.switchDebugOverlay.isChecked = SettingsManager.debugOverlayEnabled
+        rendering = false
         setBallAlphaControlsEnabled(SettingsManager.ballEnabled)
 
-        binding.tvOverallStatus.setText(
-            if (a11y && overlay) R.string.status_enabled else R.string.status_disabled
-        )
+        if (a11y && overlay && FloatingBallService.instance == null &&
+            (SettingsManager.ballEnabled || SettingsManager.adSkipEnabled || SettingsManager.debugOverlayEnabled)
+        ) FloatingBallService.start(this)
+        updateOverallStatus()
+        binding.btnAccessibility.setText(if (a11y) R.string.btn_manage else R.string.btn_open)
+        binding.btnOverlay.setText(if (overlay) R.string.btn_manage else R.string.btn_grant)
+        binding.btnNotification.setText(if (notif) R.string.btn_manage else R.string.btn_grant)
+    }
+
+    private fun updateOverallStatus() {
+        binding.tvOverallStatus.setText(when {
+            !isAccessibilityEnabled() -> R.string.state_permission
+            !SettingsManager.adSkipEnabled -> R.string.state_paused
+            else -> R.string.state_ready
+        })
     }
 
     private fun setStatus(view: TextView, enabled: Boolean) {

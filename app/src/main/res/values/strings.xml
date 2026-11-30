@@ -1,46 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">广告快跳</string>
+    <string name="app_name">广告快跳 · 红果版</string>
 
-    <string name="accessibility_service_label">广告快跳无障碍服务</string>
-    <string name="accessibility_service_desc">自动检测当前界面是否处于广告状态，并自动点击“跳过”或执行上滑等操作跳过广告。本服务仅用于跳过应用内广告，不会读取你的个人隐私数据。</string>
+    <string name="accessibility_service_label">广告快跳 · 红果专用</string>
+    <string name="accessibility_service_desc">读取红果播放窗口中的控件并点击或滑动。Android 14 及以上可在本机分析红果窗口图像。</string>
 
-    <string name="main_title">广告快跳 · 悬浮球助手</string>
-    <string name="main_subtitle">常驻悬浮球 + 无障碍自动跳过广告</string>
+    <string name="main_title">红果快跳</string>
+    <string name="main_subtitle">自动识别红果短剧中的广告，帮你继续看剧。</string>
 
-    <string name="section_permission">权限设置</string>
+    <string name="section_permission">使用权限</string>
     <string name="permission_accessibility_title">无障碍服务</string>
-    <string name="permission_accessibility_desc">用于读取界面结构、自动点击“跳过”按钮、执行上滑手势</string>
+    <string name="permission_accessibility_desc">识别红果播放窗口并执行跳过动作</string>
     <string name="permission_overlay_title">悬浮窗权限</string>
-    <string name="permission_overlay_desc">用于在屏幕左上角显示常驻控制球</string>
+    <string name="permission_overlay_desc">在播放画面上显示快捷开关</string>
     <string name="permission_notification_title">通知权限</string>
-    <string name="permission_notification_desc">用于展示悬浮球前台服务通知（Android 13 及以上）</string>
+    <string name="permission_notification_desc">显示后台服务的运行通知</string>
 
     <string name="status_enabled">已开启</string>
     <string name="status_disabled">未开启</string>
     <string name="btn_open">去开启</string>
     <string name="btn_grant">去授权</string>
 
-    <string name="section_feature">功能设置</string>
+    <string name="section_feature">播放控制</string>
     <string name="feature_skip_title">自动跳过广告</string>
-    <string name="feature_skip_desc">检测到广告时自动点击“跳过”/“关闭”或执行上滑手势</string>
+    <string name="feature_skip_desc">识别后自动关闭广告或滑向下一集</string>
     <string name="feature_ball_title">显示悬浮球</string>
-    <string name="feature_ball_desc">在左上角显示可拖动的控制球，点击可快捷开关自动跳过；关闭后球体变为完全透明（窗口保留），以免后台被系统挂起</string>
+    <string name="feature_ball_desc">轻点暂停或恢复，长按打开设置。</string>
     <string name="feature_ball_alpha_title">悬浮球透明度</string>
-    <string name="feature_ball_alpha_desc">看剧时调低可减少遮挡；球体仍可拖动和点击，自动跳过不受影响</string>
+    <string name="feature_ball_alpha_desc">向左拖动可减轻遮挡。</string>
     <string name="ball_alpha_value">%1$d%%</string>
 
-    <string name="section_rules">规则设置</string>
+    <string name="section_rules">按钮关键词</string>
     <string name="rule_custom_title">自定义“跳过”按钮关键词</string>
-    <string name="rule_custom_desc">用逗号分隔，出现这些文字的按钮会被自动点击（默认已包含：跳过、跳过广告、关闭广告、知道了）</string>
-    <string name="rule_custom_hint">例如：跳转,继续观看,去看正片</string>
-    <string name="rule_scope_title">自动跳过范围</string>
-    <string name="rule_scope_desc">推荐只检测下方填写的短剧/视频 App，避免在聊天、桌面、读书等普通界面把页面上的“广告/跳过/关闭”误判成广告而自动操作。\n\n开关含义：打开 = 仅检测下方 App（推荐）；关闭 = 检测所有 App（误伤风险高，不建议）。修改后需点下方“保存规则”生效。</string>
-    <string name="rule_scope_only_label">仅检测下方 App（推荐）</string>
-    <string name="rule_scope_hint">App 包名，逗号分隔，例如：com.phoenix.read</string>
-    <string name="rule_scope_status_limited">✅ 当前生效：只检测下方列表内的 App</string>
-    <string name="rule_scope_status_generic">⚠️ 当前生效：检测「所有 App」的广告（误伤风险高，不建议）</string>
-    <string name="rule_scope_status_pending">已修改，点「保存规则」后生效</string>
+    <string name="rule_custom_desc">用逗号分隔。匹配的按钮可能被自动点击，请使用明确的广告文案。</string>
+    <string name="rule_custom_hint">例如：关闭此广告</string>
     <string name="btn_save">保存规则</string>
 
     <string name="toast_rule_saved">规则已保存</string>
@@ -50,17 +43,22 @@
     <string name="toast_skip_on">自动跳过广告已开启</string>
     <string name="toast_skip_off">自动跳过广告已关闭</string>
 
-    <string name="ball_tap_hint">点击：快捷开关自动跳过 | 长按：打开设置</string>
+    <string name="ball_tap_hint">仅在红果免费短剧中执行跳过动作。</string>
     <string name="notif_channel_ball">悬浮球服务</string>
     <string name="notif_ball_title">广告快跳运行中</string>
-    <string name="notif_ball_text">悬浮球已就位，正在自动工作</string>
+    <string name="notif_ball_text">点开调整红果播放设置</string>
 
     <string name="toast_ad_skipped">检测到广告，已自动跳过</string>
 
     <!-- 调试 -->
-    <string name="section_debug">调试</string>
+    <string name="section_debug">诊断</string>
     <string name="debug_overlay_title">显示判定详情浮层</string>
-    <string name="debug_overlay_desc">在屏幕上实时显示“当前界面是怎么判定的”：命中的规则、各特征值、闸门拦截原因。仅供排查问题使用 —— 浮层对无障碍完全隐藏、不可触摸、不抢焦点，不会影响判定。</string>
+    <string name="debug_overlay_desc">在屏幕上显示识别结果，点详情可复制到剪贴板。</string>
     <string name="toast_debug_overlay_on">调试浮层已开启（右上角）</string>
     <string name="toast_debug_overlay_off">调试浮层已关闭</string>
+    <string name="status_heading">自动跳过状态</string>
+    <string name="state_permission">等待开启无障碍</string>
+    <string name="state_paused">已暂停</string>
+    <string name="state_ready">已就绪 · 仅在红果运行</string>
+    <string name="btn_manage">管理</string>
 </resources>
