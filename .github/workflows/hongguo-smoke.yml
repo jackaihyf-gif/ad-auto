@@ -80,14 +80,17 @@ jobs:
             grep -q "$pkg:id/tvOverallStatus" screenshots/$size.xml
             adb exec-out screencap -p > screenshots/$size.png
           done
+          # Install the target before enabling its package-scoped accessibility service.
+          adb install tools/smoke-fixture/build/outputs/apk/target/debug/smoke-fixture-target-debug.apk
+          adb install tools/smoke-fixture/build/outputs/apk/control/debug/smoke-fixture-control-debug.apk
           adb shell appops set "$pkg" SYSTEM_ALERT_WINDOW allow
           adb shell settings put secure enabled_accessibility_services "$pkg/com.wisight.adauto.service.AdSkipAccessibilityService"
           adb shell settings put secure accessibility_enabled 1
-          sleep 3
-          adb shell dumpsys activity services "$pkg" | grep -F AdSkipAccessibilityService
+          if ! timeout 40 bash -c 'until adb shell dumpsys activity services com.wisight.adauto.hongguo | grep -Fq AdSkipAccessibilityService; do sleep 1; done'; then
+            adb shell dumpsys accessibility | head -120
+            exit 1
+          fi
           # Both fixtures have the very same skip button. Only the target must receive a click.
-          adb install tools/smoke-fixture/build/outputs/apk/target/debug/smoke-fixture-target-debug.apk
-          adb install tools/smoke-fixture/build/outputs/apk/control/debug/smoke-fixture-control-debug.apk
           adb shell am start -W -n com.phoenix.read/dev.adauto.fixture.FixtureActivity
           if ! timeout 40 bash -c 'until adb shell run-as com.phoenix.read cat shared_prefs/results.xml 2>/dev/null | grep -q clicked; do sleep 1; done'; then
             adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
