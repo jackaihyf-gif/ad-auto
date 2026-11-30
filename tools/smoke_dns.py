@@ -63,6 +63,34 @@ def counts():
     if not values: raise RuntimeError("Expected running service: "+match["text"])
     return tuple(map(int,values[0]))
 
+def check_auto_skip_with_vpn():
+    service=app+"/com.wisight.adauto.service.AdSkipAccessibilityService"
+    saved=shell("settings","get","secure","enabled_accessibility_services")
+    services=[] if saved in ("","null") else saved.split(":")
+    enabled=shell("settings","get","secure","accessibility_enabled")
+    try:
+        if service not in services:
+            shell("settings","put","secure","enabled_accessibility_services",":".join(services+[service]))
+        shell("settings","put","secure","accessibility_enabled","1")
+        for pkg in (target,control):
+            shell("am","force-stop",pkg)
+            shell("run-as",pkg,"rm","-f","shared_prefs/results.xml")
+            shell("am","start","-W","-n",pkg+"/dev.adauto.fixture.FixtureActivity")
+            def clicked():
+                return 'name="clicked" value="true"' in shell("run-as",pkg,"cat","shared_prefs/results.xml",check=False)
+            if pkg==target:
+                wait_for(clicked,"automatic click with DNS VPN enabled",40)
+            else:
+                time.sleep(5)
+                assert not clicked(),"auto skip operated outside Hongguo"
+    finally:
+        if saved in ("","null"):
+            shell("settings","delete","secure","enabled_accessibility_services")
+        else:
+            shell("settings","put","secure","enabled_accessibility_services",saved)
+        if enabled not in ("","null"):
+            shell("settings","put","secure","accessibility_enabled",enabled)
+
 def run():
     if "emulator" not in shell("getprop","ro.build.characteristics") and shell("getprop","ro.kernel.qemu")!="1":
         raise RuntimeError("Use an isolated emulator.")
@@ -79,14 +107,21 @@ def run():
     tap("android:id/button1")
     wait_for(target_in_front,"automatic launch of target")
     on=probe(target,"on")
-    assert on=={"vpn":"true","allow":"0","ad":"3","tcp":"3"},on
+    # Older Android can report the physical active Network even for an included UID.
+    # The target's actual system lookup, TCP route and counter changes are checked on all SDKs.
+    if int(shell("getprop","ro.build.version.sdk")) >= 29:
+        assert on["vpn"]=="true",on
+    assert (on["allow"],on["ad"],on["tcp"])==("0","3","3"),on
     settings()
     blocked,total=counts()
     assert blocked>=2 and total>blocked,(blocked,total)
     outside=probe(control,"control")
-    assert outside["vpn"]=="false" and outside["allow"]=="0",outside
+    assert outside["vpn"]=="false" and outside["allow"]=="0" and outside["ad"]==before["ad"],outside
     settings()
     assert counts()==(blocked,total),"control UID changed target's counters"
+    check_auto_skip_with_vpn()
+    settings()
+    counts()
     tap(app+":id/btnStopDns")
     wait_for(lambda: "未开启" in (node(app+":id/tvDnsStatus") or {}).get("text",""), "tunnel stopped")
     after=probe(target,"after")

@@ -19,16 +19,15 @@
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:text="@string/dns_hint" android:textColor="@color/text_secondary" android:textSize="13sp" />
             </LinearLayout>
-            <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" app:cardBackgroundColor="@color/primary_dark" app:cardCornerRadius="16dp" app:cardElevation="0dp">
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:padding="18dp">
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/status_heading" android:textColor="#E3E7FF" android:textSize="13sp" />
-                        <TextView android:id="@+id/tvOverallStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/status_disabled" android:textColor="#FFFFFF" android:textSize="24sp" android:textStyle="bold" />
-                    </LinearLayout>
-                    <ImageView android:layout_width="40dp" android:layout_height="40dp" android:layout_gravity="center_vertical" android:alpha="0.9" android:src="@drawable/ic_bolt" android:importantForAccessibility="no" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:text="@string/section_permission" android:textColor="@color/text_primary" android:textSize="17sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="24dp" android:gravity="center_vertical" android:orientation="horizontal">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:text="@string/section_permission" android:textSize="17sp"
+                    android:textStyle="bold" android:textColor="@color/text_primary" />
+                <TextView android:id="@+id/tvOverallStatus" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginStart="8dp"
+                    android:text="@string/status_disabled" android:textSize="14sp" android:textColor="@color/text_secondary" />
+            </LinearLayout>
             <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" app:cardBackgroundColor="#FFFFFF" app:cardCornerRadius="16dp" app:cardElevation="0dp" app:strokeColor="@color/divider" app:strokeWidth="1dp">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:padding="16dp" android:id="@+id/cardAccessibility">
