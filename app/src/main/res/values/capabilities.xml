@@ -1,0 +1,3 @@
+<resources>
+    <bool name="window_screenshot_available">false</bool>
+</resources>

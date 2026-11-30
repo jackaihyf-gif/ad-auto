@@ -1,0 +1,22 @@
+plugins {
+    id 'com.android.application'
+}
+android {
+    namespace 'dev.adauto.fixture'
+    compileSdk 34
+    defaultConfig {
+        minSdk 26
+        targetSdk 34
+    }
+    flavorDimensions 'scope'
+    productFlavors {
+        target {
+            dimension 'scope'
+            applicationId 'com.phoenix.read'
+        }
+        control {
+            dimension 'scope'
+            applicationId 'dev.adauto.control'
+        }
+    }
+}

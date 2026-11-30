@@ -95,16 +95,7 @@ class FloatingBallService : Service() {
     private var initialTouchX = 0f
     private var initialTouchY = 0f
     private var moved = false
-    private var longPressed = false
     private val touchSlop by lazy { ViewConfiguration.get(this).scaledTouchSlop }
-    private val longPressHandler = Handler(Looper.getMainLooper())
-    private val longPressRunnable = Runnable {
-        longPressed = true
-        Log.i(TAG, "long-press triggered, opening settings")
-        openMainActivity()
-        ballView?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-    }
-
     override fun onCreate() {
         super.onCreate()
         instance = this
@@ -177,18 +168,12 @@ class FloatingBallService : Service() {
         View.OnTouchListener { _, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
-                    longPressed = false
                     initialX = params.x
                     initialY = params.y
                     initialTouchX = event.rawX
                     initialTouchY = event.rawY
                     moved = false
                     AdDetector.isDragging = false
-                    Log.d(TAG, "touch down at ${event.rawX.toInt()},${event.rawY.toInt()}")
-                    longPressHandler.postDelayed(
-                        longPressRunnable,
-                        ViewConfiguration.getLongPressTimeout().toLong(),
-                    )
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -196,7 +181,7 @@ class FloatingBallService : Service() {
                     val dy = event.rawY - initialTouchY
                     if (!moved && (abs(dx) > touchSlop || abs(dy) > touchSlop)) {
                         moved = true
-                        longPressHandler.removeCallbacks(longPressRunnable)
+
                         // 真正开始拖动：暂停广告检测，保证拖动流畅
                         AdDetector.isDragging = true
                     }
@@ -208,18 +193,22 @@ class FloatingBallService : Service() {
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    longPressHandler.removeCallbacks(longPressRunnable)
+
                     if (moved) {
                         // 拖动结束：恢复检测并补扫一次，避免拖动期间漏掉广告
                         AdDetector.isDragging = false
                         AdSkipAccessibilityService.instance?.scanOnce { }
                     }
-                    if (!moved && !longPressed) onBallTap()
+                    if (!moved) {
+                        if (event.eventTime - event.downTime >= ViewConfiguration.getLongPressTimeout()) {
+                            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                            openMainActivity()
+                        } else onBallTap()
+                    }
                     true
                 }
                 MotionEvent.ACTION_CANCEL -> {
-                    longPressHandler.removeCallbacks(longPressRunnable)
-                    longPressed = false
+
                     AdDetector.isDragging = false
                     true
                 }
@@ -531,7 +520,7 @@ class FloatingBallService : Service() {
     }
 
     private fun removeBall() {
-        longPressHandler.removeCallbacksAndMessages(null)
+
         ballView?.let { v ->
             try {
                 windowManager.removeView(v)
@@ -540,19 +529,6 @@ class FloatingBallService : Service() {
         }
         ballView = null
         layoutParams = null
-    }
-
-    /**
-     * 取消挂起的长按检测（下拉通知栏/控制中心接管触摸时由无障碍服务调用），
-     * 避免悬浮球被误判为“长按”而自动打开设置页；同时复位拖动暂停标志，
-     * 防止通知栏手势把 isDragging 卡在 true 导致后续不再检测。
-     */
-    fun cancelPendingLongPress() {
-        longPressHandler.removeCallbacks(longPressRunnable)
-        longPressed = false
-        moved = false
-        AdDetector.isDragging = false
-        Log.d(TAG, "cancel pending long-press (systemui takeover)")
     }
 
     private fun createNotificationChannel() {

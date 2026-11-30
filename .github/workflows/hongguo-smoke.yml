@@ -17,7 +17,7 @@ jobs:
           java-version: '17'
           cache: gradle
       - name: Run unit tests and assemble the app
-        run: bash gradlew testDebugUnitTest assembleDebug assembleRelease --console=plain
+        run: bash gradlew -PwithSmokeFixture :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :smoke-fixture:assembleDebug --console=plain
       - uses: actions/upload-artifact@v4
         with:
           name: release-unsigned
@@ -25,6 +25,7 @@ jobs:
       - name: Boot Android 14 emulator
         run: |
           sudo chmod 666 /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
           sdkmanager "system-images;android-34;google_apis;x86_64" "emulator"
           echo no | avdmanager create avd -n redfruit -k "system-images;android-34;google_apis;x86_64" --force
           "$ANDROID_HOME/emulator/emulator" -avd redfruit -no-window -no-snapshot -noaudio -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
@@ -53,6 +54,14 @@ jobs:
           adb shell settings put secure accessibility_enabled 1
           sleep 3
           adb shell dumpsys activity services "$pkg" | grep -F AdSkipAccessibilityService
+          # Both fixtures have the very same skip button. Only the target must receive a click.
+          adb install tools/smoke-fixture/build/outputs/apk/target/debug/smoke-fixture-target-debug.apk
+          adb install tools/smoke-fixture/build/outputs/apk/control/debug/smoke-fixture-control-debug.apk
+          adb shell am start -W -n com.phoenix.read/dev.adauto.fixture.FixtureActivity
+          timeout 30 bash -c 'until adb shell run-as com.phoenix.read cat shared_prefs/results.xml 2>/dev/null | grep -q clicked; do sleep 1; done'
+          adb shell am start -W -n dev.adauto.control/dev.adauto.fixture.FixtureActivity
+          sleep 5
+          if adb shell run-as dev.adauto.control cat shared_prefs/results.xml 2>/dev/null | grep -q clicked; then exit 1; fi
           adb shell input keyevent KEYCODE_HOME
           sleep 4
           adb shell pidof "$pkg"

@@ -14,3 +14,9 @@ dependencyResolutionManagement {
 }
 rootProject.name = "AdAuto"
 include ':app'
+
+// Synthetic target and control apps for an empty CI emulator only.
+if (providers.gradleProperty("withSmokeFixture").isPresent()) {
+    include ':smoke-fixture'
+    project(':smoke-fixture').projectDir = file('tools/smoke-fixture')
+}
